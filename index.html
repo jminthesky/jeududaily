@@ -82,7 +82,6 @@ s{position:fixed;top:-20px;width:9px;height:15px;z-index:9;pointer-events:none;a
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, set, update, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
-  // Your web app's Firebase configuration
   const firebaseConfig = {
     apiKey: "AIzaSyBxsvPMkgSDosuVtdfbGjsUIAF0KjTWrrY",
     authDomain: "jeududaily.firebaseapp.com",
@@ -133,11 +132,14 @@ const av = n => `<i class="av" style="background:hsl(${[...n].reduce((a, c) => a
 const compass = cls => `<svg class="cmp ${cls || ""}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ffc15a" stroke-width="2"/><circle cx="50" cy="50" r="37" fill="none" stroke="rgba(255,255,255,.2)" stroke-dasharray="2 6" stroke-width="6"/><g class="nd"><path d="M50 10 59 50 50 57 41 50Z" fill="#ff7a59"/><path d="M50 90 59 50 50 57 41 50Z" fill="#ffc15a"/></g><circle cx="50" cy="50" r="4" fill="#0b1f33"/></svg>`;
 const hdr = (t, s) => `<header class="hd">${compass()}<div><h1>${t}</h1><p class="mut">${s}</p></div></header>`;
 
-if (firebaseConfig.apiKey === "VOTRE_CLE") {
-  $.innerHTML = hdr("Expédition", "") + `<div class="card err">Configuration Firebase manquante : remplacez firebaseConfig en haut du fichier index.html.</div>`;
+if (Object.values(firebaseConfig).some(v => String(v).includes("VOTRE_"))) {
+  $.innerHTML = hdr("Expédition", "") + `<div class="card err">Configuration Firebase incomplète : remplacez toutes les valeurs de firebaseConfig (y compris databaseURL) en haut du fichier index.html.</div>`;
   throw new Error("Firebase non configuré");
 }
 const db = getDatabase(initializeApp(firebaseConfig));
+const tmo = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]);
+const why = e => e.message === "timeout" ? "Pas de réponse de la base. Vérifiez databaseURL (Console Firebase → Realtime Database) et que la base est bien créée."
+  : /permission/i.test(e.message) ? "Accès refusé : vérifiez les règles de la base (lecture et écriture sur rooms)." : "Erreur : " + e.message;
 let me, code, host = false, sel = [null, null, null], last, played = false, R = DEF, draft;
 
 /* ---- Accueil ---- */
@@ -157,10 +159,11 @@ function home(msg = "") {
     code = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random() * 24 | 0]).join("");
     me = { id: newId(), name: name() }; host = true;
     try {
+      fail("Connexion à la base…");
       let rules = JSON.stringify(DEF);
-      try { const d = await get(ref(db, "rooms/_defaut/rules")); if (d.exists()) rules = d.val(); } catch (e) {}
-      await set(ref(db, `rooms/${code}`), { state: "lobby", host: me.id, rules, players: { [me.id]: { name: me.name } } });
-    } catch (e) { return fail("Erreur Firebase : vérifiez la config et les règles de la base."); }
+      try { const d = await tmo(get(ref(db, "rooms/_defaut/rules")), 4000); if (d.exists()) rules = d.val(); } catch (e) {}
+      await tmo(set(ref(db, `rooms/${code}`), { state: "lobby", host: me.id, rules, players: { [me.id]: { name: me.name } } }), 8000);
+    } catch (e) { return fail(why(e)); }
     listen();
   };
   document.getElementById("jn").onclick = async () => {
@@ -169,12 +172,13 @@ function home(msg = "") {
     if (c.length !== 4) return fail("Le code comporte 4 lettres.");
     localStorage.setItem("nom", name());
     try {
-      const s = await get(ref(db, `rooms/${c}`));
+      fail("Connexion à la base…");
+      const s = await tmo(get(ref(db, `rooms/${c}`)), 8000);
       if (!s.exists()) return fail("Salle introuvable.");
       if (s.val().state !== "lobby") return fail("La partie a déjà commencé.");
       code = c; me = { id: newId(), name: name() };
-      await set(ref(db, `rooms/${code}/players/${me.id}`), { name: me.name });
-    } catch (e) { return fail("Erreur Firebase : vérifiez la config et les règles de la base."); }
+      await tmo(set(ref(db, `rooms/${code}/players/${me.id}`), { name: me.name }), 8000);
+    } catch (e) { return fail(why(e)); }
     listen();
   };
 }
