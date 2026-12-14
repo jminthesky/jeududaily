@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expédition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1f33;--bg2:#143a56;--ink:#eaf4f1;--mut:#93b3c0;--gold:#ffc15a;--coral:#ff7a59;--mint:#5fe3b0;--glass:rgba(255,255,255,.06);--ln:rgba(255,255,255,.14)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif;background:radial-gradient(1100px 600px at 85% -10%,#1f6178 0,transparent 60%),linear-gradient(var(--bg2),var(--bg)) fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='500'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.06' stroke-width='1.5'%3E%3Cellipse cx='180' cy='160' rx='40' ry='26'/%3E%3Cellipse cx='180' cy='160' rx='90' ry='60'/%3E%3Cellipse cx='180' cy='160' rx='150' ry='100'/%3E%3Cellipse cx='500' cy='330' rx='50' ry='30'/%3E%3Cellipse cx='500' cy='330' rx='110' ry='70'/%3E%3Cellipse cx='500' cy='330' rx='180' ry='115'/%3E%3C/g%3E%3C/svg%3E")}
+main{position:relative;max-width:860px;margin:0 auto;padding:22px 16px 80px}
+.hd{display:flex;align-items:center;gap:16px;padding:6px 0 16px}
+h1{font-size:clamp(2.2rem,8vw,3.4rem);line-height:1;margin:0;font-weight:800;letter-spacing:-.03em}
+h2{font-size:1.3rem;margin:26px 0 10px;font-weight:800}
+p{margin:6px 0}.mut{color:var(--mut)}
+.cmp{width:68px;height:68px;flex:none}
+.nd{transform-origin:50px 50px;animation:sw 6s ease-in-out infinite}
+.spin .nd{animation:sp 1.4s linear infinite}
+@keyframes sw{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(24deg)}}
+@keyframes sp{to{transform:rotate(360deg)}}
+.card{background:var(--glass);border:1px solid var(--ln);border-radius:18px;padding:18px;margin:14px 0;backdrop-filter:blur(6px)}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--ln);border-radius:10px;background:rgba(0,0,0,.25);color:var(--ink);font:inherit}
+select option{color:#000}
+label{display:block;font-size:.85rem;color:var(--mut);margin-top:10px}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:13px 22px;background:linear-gradient(135deg,var(--gold),var(--coral));color:#2a1500;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--ln)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.row>*{flex:1}
+.err{color:#ff9a86;font-weight:600}.ok{color:var(--mint);font-weight:600}
+.code{display:flex;gap:8px;margin:8px 0}
+.ct{width:46px;height:58px;display:grid;place-items:center;font-size:1.9rem;font-weight:800;border:2px solid var(--gold);border-radius:12px;color:var(--gold);background:rgba(0,0,0,.25)}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;color:#0b1f33;flex:none}
+.pls{display:flex;flex-wrap:wrap;gap:10px}
+.pl{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border:1px solid var(--ln);border-radius:40px;background:var(--glass)}
+.pl small{color:var(--mut)}.pl.v{border-color:var(--mint)}.pl.v small{color:var(--mint)}
+.tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.t{display:grid;gap:2px;justify-items:center;text-align:center;padding:16px 10px;background:var(--glass);color:var(--ink);border:1px solid var(--ln);border-radius:16px;font-weight:600;transition:transform .15s,border-color .15s,background .15s}
+.t:hover{transform:translateY(-3px)}
+.t .ic{font-size:2.2rem;line-height:1.2}.t b{font-size:1.05rem}.t small{color:var(--mut);font-weight:400;font-size:.8rem;line-height:1.3}
+.t.on{border-color:var(--gold);background:rgba(255,193,90,.16);box-shadow:0 0 0 2px var(--gold),0 8px 30px rgba(255,193,90,.25)}
+details summary{cursor:pointer;font-weight:800}
+.eg{margin:16px 0;padding-top:12px;border-top:1px solid var(--ln)}
+.eo{display:grid;grid-template-columns:54px 1fr;gap:8px;margin:10px 0;padding:10px;border-radius:12px;background:rgba(0,0,0,.18)}
+.eo .f{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:end}.eo .f>*{flex:1;min-width:110px}
+.eo .f button{flex:none;min-width:0;padding:10px 14px}
+.em{text-align:center;padding:11px 4px}
+.ti{font-weight:800}
+.ban{margin:6px 0 16px;padding:14px 18px;border-radius:16px;border:1px solid var(--gold);background:rgba(255,193,90,.1);animation:pop .6s both}
+.ban b{font-size:1.3rem}
+.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.pc{background:var(--glass);border:1px solid var(--ln);border-radius:18px;padding:14px;transition:border-color .4s,box-shadow .4s,transform .4s}
+.pc.act{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 10px 40px rgba(255,193,90,.25);transform:scale(1.03)}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:10px}.ph b{flex:1;font-size:1.15rem}
+.tt{font-size:2rem;font-weight:800;color:var(--gold)}
+.sl{display:grid;gap:1px;justify-items:center;text-align:center;min-height:92px;margin-top:8px;padding:8px;border:1px dashed var(--ln);border-radius:12px;color:var(--mut)}
+.sl>b{font-size:1.6rem}
+.sl.on{border-style:solid;border-color:var(--mint);background:rgba(95,227,176,.08);color:var(--ink);animation:fl .7s both}
+.sl.on b{font-size:1rem}.sl small{font-size:.78rem;color:var(--mut)}.sl .ic{font-size:1.8rem;line-height:1.1}
+.sl em{font-style:normal;font-weight:800;font-size:1.2rem;color:var(--mint)}
+@keyframes fl{from{transform:rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+.pod{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:24px 0 12px}
+.pd{flex:1;max-width:200px;display:grid;justify-items:center;gap:4px;animation:pop .8s both}
+.pd .cr{font-size:2rem;height:2.4rem}.pd b{text-align:center}.pd .pt{font-size:1.5rem;font-weight:800;color:var(--gold)}
+.pd .bl{width:100%;display:grid;place-items:center;font-size:2.4rem;font-weight:800;border-radius:14px 14px 0 0;background:linear-gradient(var(--gold),var(--coral));color:#2a1500}
+.pd.r1 .bl{background:linear-gradient(#e8eef0,#9db3bd)}.pd.r2 .bl{background:linear-gradient(#e0a070,#a8643a)}
+.fin{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:8px 0;border:1px solid var(--ln);border-radius:14px;background:var(--glass);animation:pop .6s both}
+.fin .rk{width:34px;font-weight:800;color:var(--gold);font-size:1.3rem}.fin .nm{flex:1;font-weight:800}.fin .pt{font-weight:800;font-size:1.2rem}
+s{position:fixed;top:-20px;width:9px;height:15px;z-index:9;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, update, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyBxsvPMkgSDosuVtdfbGjsUIAF0KjTWrrY",
+    authDomain: "jeududaily.firebaseapp.com",
+    projectId: "jeududaily",
+    storageBucket: "jeududaily.firebasestorage.app",
+    messagingSenderId: "1070636822178",
+    appId: "1:1070636822178:web:dbbc140462d6141891b1fb"
+  };
+
+/* ---- Règles : chaque option a un effet (kind) ---- */
+const KINDS = { fixe: "Points fixes", seul: "Bonus si seul", meme: "Par joueur identique", moins: "Valeur moins la foule", cible: "Par joueur ayant choisi…", bat: "Bat les options suivantes" };
+const O = (n, e, k, a = 0, b = 0, t = 0) => ({ n, e, k, a, b, t });
+const DEF = { c: [
+  { title: "Destination", o: [O("Forêt","🌲","moins",2,1), O("Rivière","🌊","moins",3,1), O("Montagne","⛰️","moins",4,1), O("Désert","🏜️","moins",5,1), O("Île","🏝️","moins",6,1)] },
+  { title: "Équipement", o: [O("Pelle","⛏️","bat",2,2), O("Corde","🪢","bat",2,2), O("Boussole","🧭","bat",2,2), O("Tente","⛺","bat",2,2), O("Radio","📻","bat",2,2)] },
+  { title: "Attitude", o: [O("Prudent","🛡️","fixe",3), O("Audacieux","🔥","seul",8,0), O("Coopératif","🤝","meme",2), O("Opportuniste","🦊","cible",1,0,0)] }
+] };
+
+function desc(ch, i) {
+  const o = ch.o[i], L = ch.o.length;
+  const nx = Array.from({ length: o.b }, (_, j) => ch.o[(i + 1 + j) % L].n).join(", ");
+  return { fixe: `+${o.a} pts`, seul: `+${o.a} si seul, sinon +${o.b}`, meme: `+${o.a} par autre joueur identique`,
+    moins: `${o.a} − ${o.b} par autre joueur identique`, cible: `+${o.a} par joueur « ${(ch.o[o.t] || {}).n} »`, bat: `+${o.a} par joueur ayant pris ${nx}` }[o.k];
+}
+function score(p, k, all, R) {
+  const ch = R.c[k], c = p.choices[k], o = ch.o[c], ot = all.filter(x => x.id !== p.id);
+  const sm = ot.filter(x => x.choices[k] === c).length, s = n => n > 1 ? "s" : "";
+  if (o.k === "fixe") return { pts: o.a, txt: "points fixes" };
+  if (o.k === "seul") return sm ? { pts: o.b, txt: `pas seul (${sm} autre${s(sm)})` } : { pts: o.a, txt: "seul sur ce choix" };
+  if (o.k === "meme") return { pts: o.a * sm, txt: `${sm} autre${s(sm)} identique${s(sm)} × ${o.a}` };
+  if (o.k === "moins") return { pts: Math.max(0, o.a - o.b * sm), txt: `${o.a} − ${o.b} × ${sm} autre${s(sm)}` };
+  if (o.k === "cible") { const n = ot.filter(x => x.choices[k] === o.t).length; return { pts: o.a * n, txt: `${n} « ${ch.o[o.t].n} » × ${o.a}` }; }
+  const L = ch.o.length, set = Array.from({ length: o.b }, (_, j) => (c + 1 + j) % L), h = ot.filter(x => set.includes(x.choices[k]));
+  return { pts: o.a * h.length, txt: h.length ? `bat ${h.map(x => x.name).join(", ")}` : "ne bat personne" };
+}
+function clean(d) {
+  d.c.forEach(ch => { ch.title = ch.title.trim() || "Choix"; const L = ch.o.length;
+    ch.o.forEach(o => { o.n = o.n.trim() || "?"; o.e = o.e.trim() || "•"; o.a = +o.a || 0; o.b = +o.b || 0; o.t = Math.min(Math.max(0, +o.t || 0), L - 1);
+      if (o.k === "bat") o.b = Math.min(Math.max(1, o.b), L - 1); }); });
+  return d;
+}
+
+/* ---- Utilitaires ---- */
+const $ = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const av = n => `<i class="av" style="background:hsl(${[...n].reduce((a, c) => a + c.charCodeAt(0) * 37, 0) % 360} 70% 62%)">${esc(n[0].toUpperCase())}</i>`;
+const compass = cls => `<svg class="cmp ${cls || ""}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ffc15a" stroke-width="2"/><circle cx="50" cy="50" r="37" fill="none" stroke="rgba(255,255,255,.2)" stroke-dasharray="2 6" stroke-width="6"/><g class="nd"><path d="M50 10 59 50 50 57 41 50Z" fill="#ff7a59"/><path d="M50 90 59 50 50 57 41 50Z" fill="#ffc15a"/></g><circle cx="50" cy="50" r="4" fill="#0b1f33"/></svg>`;
+const hdr = (t, s) => `<header class="hd">${compass()}<div><h1>${t}</h1><p class="mut">${s}</p></div></header>`;
+
+if (firebaseConfig.apiKey === "VOTRE_CLE") {
+  $.innerHTML = hdr("Expédition", "") + `<div class="card err">Configuration Firebase manquante : remplacez firebaseConfig en haut du fichier index.html.</div>`;
+  throw new Error("Firebase non configuré");
+}
+const db = getDatabase(initializeApp(firebaseConfig));
+let me, code, host = false, sel = [null, null, null], last, played = false, R = DEF, draft;
+
+/* ---- Accueil ---- */
+function home(msg = "") {
+  $.innerHTML = hdr("Expédition", "Trois choix en secret, une révélation pour tous.") + `
+    <div class="card">
+      <label for="nm">Votre nom</label><input id="nm" maxlength="16" autocomplete="off" value="${esc(localStorage.getItem("nom") || "")}">
+      <label for="cd">Code de la salle (pour rejoindre)</label><input id="cd" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ex. KTRB">
+      <div class="row"><button id="mk">Créer une salle</button><button id="jn" class="alt">Rejoindre</button></div>
+      <p class="err" id="msg">${esc(msg)}</p>
+    </div>`;
+  const name = () => document.getElementById("nm").value.trim(), fail = t => document.getElementById("msg").textContent = t;
+  const newId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  document.getElementById("mk").onclick = async () => {
+    if (!name()) return fail("Entrez votre nom.");
+    localStorage.setItem("nom", name());
+    code = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random() * 24 | 0]).join("");
+    me = { id: newId(), name: name() }; host = true;
+    try {
+      let rules = JSON.stringify(DEF);
+      try { const d = await get(ref(db, "rooms/_defaut/rules")); if (d.exists()) rules = d.val(); } catch (e) {}
+      await set(ref(db, `rooms/${code}`), { state: "lobby", host: me.id, rules, players: { [me.id]: { name: me.name } } });
+    } catch (e) { return fail("Erreur Firebase : vérifiez la config et les règles de la base."); }
+    listen();
+  };
+  document.getElementById("jn").onclick = async () => {
+    const c = document.getElementById("cd").value.trim().toUpperCase();
+    if (!name()) return fail("Entrez votre nom.");
+    if (c.length !== 4) return fail("Le code comporte 4 lettres.");
+    localStorage.setItem("nom", name());
+    try {
+      const s = await get(ref(db, `rooms/${c}`));
+      if (!s.exists()) return fail("Salle introuvable.");
+      if (s.val().state !== "lobby") return fail("La partie a déjà commencé.");
+      code = c; me = { id: newId(), name: name() };
+      await set(ref(db, `rooms/${code}/players/${me.id}`), { name: me.name });
+    } catch (e) { return fail("Erreur Firebase : vérifiez la config et les règles de la base."); }
+    listen();
+  };
+}
+
+/* ---- Salle ---- */
+function listen() {
+  $.innerHTML = hdr("Expédition", "Salle de départ") + `<div id="lob"></div>` +
+    (host ? `<details id="ed" class="card"><summary>Modifier les règles</summary><div id="edb"></div></details>` : "");
+  const ed = document.getElementById("ed");
+  if (ed) ed.ontoggle = () => { if (ed.open) { draft = JSON.parse(JSON.stringify(R)); drawEd(); } };
+  onValue(ref(db, `rooms/${code}`), s => { last = s.val(); if (last) render(); });
+}
+
+function render() {
+  R = JSON.parse(last.rules || JSON.stringify(DEF));
+  const pl = Object.entries(last.players || {}).map(([id, p]) => ({ id, ...p }));
+  if (last.state === "reveal") {
+    if (!played) { played = true; reveal(pl.filter(p => p.choices).sort((a, b) => a.id.localeCompare(b.id))); }
+    return;
+  }
+  sel = sel.map((v, k) => v != null && v < R.c[k].o.length ? v : null);
+  const mine = pl.find(p => p.id === me.id), done = pl.filter(p => p.choices).length;
+  let h = `<div class="card"><span class="mut">Code de la salle, à partager :</span>
+    <div class="code">${[...code].map(c => `<b class="ct">${c}</b>`).join("")}</div>
+    <div class="pls">${pl.map(p => `<div class="pl ${p.choices ? "v" : ""}">${av(p.name)}<div><b>${esc(p.name)}</b><br><small>${p.id === last.host ? "hôte · " : ""}${p.choices ? "prêt" : "réfléchit…"}</small></div></div>`).join("")}</div></div>`;
+  if (mine && !mine.choices) {
+    h += R.c.map((ch, k) => `<h2>${esc(ch.title)}</h2><div class="tl">${ch.o.map((o, i) =>
+      `<button class="t ${sel[k] === i ? "on" : ""}" data-k="${k}" data-i="${i}"><span class="ic">${esc(o.e)}</span><b>${esc(o.n)}</b><small>${esc(desc(ch, i))}</small></button>`).join("")}</div>`).join("");
+    h += `<div class="row"><button id="ok" ${sel.includes(null) ? "disabled" : ""}>Valider mes choix</button></div>`;
+  } else {
+    h += `<p class="ok">Vos choix sont validés. En attente des autres joueurs (${done}/${pl.length}).</p>`;
+    h += host ? `<div class="row"><button id="go" ${done < 2 ? "disabled" : ""}>Lancer la révélation</button></div><p class="mut">Seuls les joueurs ayant validé participent (minimum 2).</p>`
+              : `<p class="mut">L'hôte lancera la révélation.</p>`;
+  }
+  document.getElementById("lob").innerHTML = h;
+}
+
+/* ---- Éditeur de règles (hôte) ---- */
+const at = (k, i, f) => `data-k="${k}" data-i="${i}" data-f="${f}"`;
+function drawEd() {
+  document.getElementById("edb").innerHTML = `<p class="mut">Chaque option a son effet. Modifiable tant qu'aucun joueur n'a validé.</p>` +
+    draft.c.map((ch, k) => `<div class="eg"><input class="ti" ${at(k, 0, "title")} value="${esc(ch.title)}" aria-label="Titre du choix ${k + 1}">
+    ${ch.o.map((o, i) => `<div class="eo"><input class="em" ${at(k, i, "e")} value="${esc(o.e)}" maxlength="4" aria-label="Icône"><input ${at(k, i, "n")} value="${esc(o.n)}" maxlength="14" aria-label="Nom">
+      <div class="f"><div><label>Effet</label><select ${at(k, i, "k")}>${Object.entries(KINDS).map(([v, l]) => `<option value="${v}" ${o.k === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div><label>Points</label><input type="number" ${at(k, i, "a")} value="${o.a}"></div>
+      ${o.k === "moins" ? `<div><label>Malus par joueur</label><input type="number" ${at(k, i, "b")} value="${o.b}"></div>` : ""}
+      ${o.k === "seul" ? `<div><label>Points sinon</label><input type="number" ${at(k, i, "b")} value="${o.b}"></div>` : ""}
+      ${o.k === "bat" ? `<div><label>Nb d'options battues</label><input type="number" min="1" ${at(k, i, "b")} value="${o.b}"></div>` : ""}
+      ${o.k === "cible" ? `<div><label>Option visée</label><select ${at(k, i, "t")}>${ch.o.map((x, j) => `<option value="${j}" ${o.t === j ? "selected" : ""}>${esc(x.n)}</option>`).join("")}</select></div>` : ""}
+      ${ch.o.length > 2 ? `<button class="alt" data-act="del" data-k="${k}" data-i="${i}" aria-label="Supprimer">✕</button>` : ""}</div></div>`).join("")}
+    ${ch.o.length < 5 ? `<button class="alt" data-act="add" data-k="${k}">+ Ajouter une option</button>` : ""}</div>`).join("") +
+    `<div class="row"><button data-act="save">Enregistrer</button><button class="alt" data-act="def">Définir par défaut</button><button class="alt" data-act="reset">Réinitialiser</button></div><p id="em" class="mut"></p>`;
+}
+$.addEventListener("input", e => {
+  const d = e.target.dataset; if (!d.f || !draft) return;
+  const t = d.f === "title" ? draft.c[d.k] : draft.c[d.k].o[d.i];
+  t[d.f] = ["a", "b", "t"].includes(d.f) ? +e.target.value : e.target.value;
+  if (d.f === "k") drawEd();
+});
+$.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (b.classList.contains("t")) { sel[+d.k] = +d.i; return render(); }
+  if (b.id === "ok") return update(ref(db, `rooms/${code}/players/${me.id}`), { choices: sel });
+  if (b.id === "go") return update(ref(db, `rooms/${code}`), { state: "reveal" });
+  if (!d.act) return;
+  const msg = t => document.getElementById("em").textContent = t;
+  if (d.act === "add") { draft.c[d.k].o.push(O("Nouveau", "✨", "fixe", 1)); drawEd(); }
+  if (d.act === "del") { draft.c[d.k].o.splice(d.i, 1); drawEd(); }
+  if (d.act === "reset") { draft = JSON.parse(JSON.stringify(DEF)); drawEd(); }
+  if (d.act === "save") {
+    if (Object.values(last.players).some(p => p.choices)) return msg("Verrouillé : des joueurs ont déjà validé.");
+    await set(ref(db, `rooms/${code}/rules`), JSON.stringify(clean(draft))); drawEd(); msg("Règles enregistrées pour cette salle.");
+  }
+  if (d.act === "def") { await set(ref(db, "rooms/_defaut/rules"), JSON.stringify(clean(draft))); msg("Ces règles seront proposées aux prochaines salles (pensez à Enregistrer pour celle-ci)."); }
+});
+
+/* ---- Révélation ---- */
+function countTo(el, a, b) {
+  const t0 = performance.now();
+  (function f(t) { const x = Math.min(1, (t - t0) / 900); el.textContent = Math.round(a + (b - a) * x); if (x < 1) requestAnimationFrame(f); })(t0);
+}
+function confetti() {
+  for (let i = 0; i < 44; i++) { const s = document.createElement("s");
+    s.style.cssText = `left:${Math.random() * 100}vw;background:hsl(${Math.random() * 360} 85% 60%);animation-delay:${Math.random() * 1.5}s;animation-duration:${2.5 + Math.random() * 2}s`;
+    document.body.appendChild(s); setTimeout(() => s.remove(), 6500); }
+}
+async function reveal(pl) {
+  const tot = pl.map(() => 0);
+  $.innerHTML = `<header class="hd">${compass("spin")}<div><h1>Révélation</h1><p class="mut">Les sacs sont ouverts…</p></div></header><div id="ban"></div>
+    <div class="gr" id="bd">${pl.map(p => `<div class="pc" id="r-${p.id}"><div class="ph">${av(p.name)}<b>${esc(p.name)}</b><span class="tt">0</span></div>
+      ${R.c.map(c => `<div class="sl"><small>${esc(c.title)}</small><b>?</b></div>`).join("")}</div>`).join("")}</div><div id="end"></div>`;
+  await sleep(1500);
+  for (let k = 0; k < 3; k++) {
+    document.getElementById("ban").innerHTML = `<div class="ban"><b>${esc(R.c[k].title)}</b><br><span class="mut">Chaque option rapporte des points selon ce que les autres ont choisi.</span></div>`;
+    await sleep(2800);
+    for (let i = 0; i < pl.length; i++) {
+      const p = pl[i], row = document.getElementById("r-" + p.id), r = score(p, k, pl, R), o = R.c[k].o[p.choices[k]];
+      row.classList.add("act");
+      const cell = row.querySelectorAll(".sl")[k];
+      cell.className = "sl on";
+      cell.innerHTML = `<span class="ic">${esc(o.e)}</span><b>${esc(o.n)}</b><small>${esc(r.txt)}</small><em>+${r.pts}</em>`;
+      await sleep(1700);
+      countTo(row.querySelector(".tt"), tot[i], tot[i] + r.pts);
+      tot[i] += r.pts; p["s" + k] = r.pts;
+      await sleep(1700);
+      row.classList.remove("act");
+    }
+    await sleep(900);
+  }
+  document.getElementById("ban").innerHTML = `<div class="ban"><b>Classement final</b></div>`;
+  await sleep(1500);
+  const rk = pl.map((p, i) => ({ ...p, total: tot[i] })).sort((a, b) => b.total - a.total || b.s0 - a.s0);
+  document.getElementById("bd").remove();
+  document.querySelector(".cmp").classList.remove("spin");
+  const end = document.getElementById("end");
+  end.innerHTML = `<div class="pod" id="pod"></div><div id="rest"></div>`;
+  const pod = document.getElementById("pod"), rest = document.getElementById("rest");
+  for (let i = rk.length - 1; i >= 3; i--) {
+    rest.insertAdjacentHTML("afterbegin", `<div class="fin"><span class="rk">${i + 1}</span>${av(rk[i].name)}<span class="nm">${esc(rk[i].name)}</span><span class="pt">${rk[i].total} pts</span></div>`);
+    await sleep(1000);
+  }
+  for (let i = Math.min(2, rk.length - 1); i >= 0; i--) {
+    pod.insertAdjacentHTML("beforeend", `<div class="pd r${i}" style="order:${[2, 1, 3][i]}"><div class="cr">${i === 0 ? "👑" : ""}</div>${av(rk[i].name)}<b>${esc(rk[i].name)}</b><span class="pt">${rk[i].total} pts</span><div class="bl" style="height:${[150, 110, 80][i]}px">${i + 1}</div></div>`);
+    await sleep(i === 1 ? 2000 : 1500);
+  }
+  confetti();
+  end.insertAdjacentHTML("beforeend", `<p class="mut">Égalité : départage au score du choix 1.</p><div class="row"><button id="again">Nouvelle partie</button></div>`);
+  document.getElementById("again").onclick = () => location.reload();
+}
+
+home();
+</script>
+</body>
+</html>
