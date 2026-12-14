@@ -79,17 +79,20 @@ s{position:fixed;top:-20px;width:9px;height:15px;z-index:9;pointer-events:none;a
 <body>
 <main id="app"></main>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, set, update, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import { getDatabase, ref, set, update, get, onValue } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyBxsvPMkgSDosuVtdfbGjsUIAF0KjTWrrY",
-    authDomain: "jeududaily.firebaseapp.com",
-    projectId: "jeududaily",
-    storageBucket: "jeududaily.firebasestorage.app",
-    messagingSenderId: "1070636822178",
-    appId: "1:1070636822178:web:dbbc140462d6141891b1fb"
-  };
+/* ====== À REMPLACER par la configuration de votre projet Firebase ====== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBxsvPMkgSDosuVtdfbGjsUIAF0KjTWrrY",
+  authDomain: "jeududaily.firebaseapp.com",
+  projectId: "jeududaily",
+  storageBucket: "jeududaily.firebasestorage.app",
+  messagingSenderId: "1070636822178",
+  appId: "1:1070636822178:web:dbbc140462d6141891b1fb"
+  /* databaseURL: "..."  (facultatif : détecté automatiquement s'il est absent) */
+};
+/* ======================================================================= */
 
 /* ---- Règles : chaque option a un effet (kind) ---- */
 const KINDS = { fixe: "Points fixes", seul: "Bonus si seul", meme: "Par joueur identique", moins: "Valeur moins la foule", cible: "Par joueur ayant choisi…", bat: "Bat les options suivantes" };
@@ -136,9 +139,20 @@ if (Object.values(firebaseConfig).some(v => String(v).includes("VOTRE_"))) {
   $.innerHTML = hdr("Expédition", "") + `<div class="card err">Configuration Firebase incomplète : remplacez toutes les valeurs de firebaseConfig (y compris databaseURL) en haut du fichier index.html.</div>`;
   throw new Error("Firebase non configuré");
 }
-const db = getDatabase(initializeApp(firebaseConfig));
-const tmo = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]);
-const why = e => e.message === "timeout" ? "Pas de réponse de la base. Vérifiez databaseURL (Console Firebase → Realtime Database) et que la base est bien créée."
+const app = initializeApp(firebaseConfig);
+const URLS = firebaseConfig.databaseURL ? [firebaseConfig.databaseURL] : ["europe-west1.firebasedatabase.app", "firebaseio.com", "asia-southeast1.firebasedatabase.app"].map(d => `https://${firebaseConfig.projectId}-default-rtdb.${d}`);
+let db;
+const dbReady = (async () => {
+  for (const u of URLS) {
+    const d = getDatabase(app, u);
+    try { await tmo(get(ref(d, "rooms/_ping")), 4000); db = d; return; }
+    catch (e) { if (/permission/i.test(e.message)) { db = d; return; } }
+  }
+  throw new Error("timeout");
+})();
+dbReady.catch(() => {});
+function tmo(p, ms) { return Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]); }
+const why = e => e.message === "timeout" ? "Pas de réponse de la base. Vérifiez que Realtime Database est créée (Console Firebase → Build → Realtime Database) ; sinon ajoutez databaseURL dans firebaseConfig."
   : /permission/i.test(e.message) ? "Accès refusé : vérifiez les règles de la base (lecture et écriture sur rooms)." : "Erreur : " + e.message;
 let me, code, host = false, sel = [null, null, null], last, played = false, R = DEF, draft;
 
@@ -159,7 +173,7 @@ function home(msg = "") {
     code = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random() * 24 | 0]).join("");
     me = { id: newId(), name: name() }; host = true;
     try {
-      fail("Connexion à la base…");
+      fail("Connexion à la base…"); await dbReady;
       let rules = JSON.stringify(DEF);
       try { const d = await tmo(get(ref(db, "rooms/_defaut/rules")), 4000); if (d.exists()) rules = d.val(); } catch (e) {}
       await tmo(set(ref(db, `rooms/${code}`), { state: "lobby", host: me.id, rules, players: { [me.id]: { name: me.name } } }), 8000);
@@ -172,7 +186,7 @@ function home(msg = "") {
     if (c.length !== 4) return fail("Le code comporte 4 lettres.");
     localStorage.setItem("nom", name());
     try {
-      fail("Connexion à la base…");
+      fail("Connexion à la base…"); await dbReady;
       const s = await tmo(get(ref(db, `rooms/${c}`)), 8000);
       if (!s.exists()) return fail("Salle introuvable.");
       if (s.val().state !== "lobby") return fail("La partie a déjà commencé.");
