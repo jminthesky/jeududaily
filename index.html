@@ -68,6 +68,7 @@ details summary{cursor:pointer;font-weight:800}
 .fin.w{border:2px solid var(--gold);background:rgba(255,193,90,.12);box-shadow:0 8px 30px rgba(255,193,90,.25)}.fin small{display:block;color:var(--mut);font-weight:400;font-size:.8rem}.fin .rk{width:34px;font-weight:800;color:var(--gold);font-size:1.3rem}.fin .nm{flex:1;font-weight:800}.fin .pt{font-weight:800;font-size:1.2rem}
 s{position:fixed;top:-20px;width:9px;height:15px;z-index:9;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+button.big{width:100%;font-size:1.15rem;padding:16px}
 .lk{display:flex;gap:8px;margin-top:12px}.lk input{flex:1;min-width:0;font-size:.85rem}.lk button{flex:none;padding:10px 14px}
 .sum{margin:0 0 10px;color:var(--mut);font-size:.92rem}.ban ul{margin:8px 0 0}.ban p{margin:6px 0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -169,15 +170,18 @@ function home(msg = "") {
   const pc = (new URLSearchParams(location.search).get("salle") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
   $.innerHTML = hdr("Expédition", "Trois choix en secret, une révélation pour tous.") + `
     <div class="card">
-      ${pc ? `<p class="ok">Salle ${pc} : entrez votre nom, puis cliquez sur « Rejoindre ».</p>` : ""}
+      ${pc ? `<p class="mut">Vous êtes invité dans la salle :</p><div class="code">${[...pc].map(c => `<b class="ct">${c}</b>`).join("")}</div>` : ""}
       <label for="nm">Votre nom</label><input id="nm" maxlength="16" autocomplete="off" value="${esc(localStorage.getItem("nom") || "")}">
-      <label for="cd">Code de la salle (pour rejoindre)</label><input id="cd" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ex. KTRB" value="${pc}">
-      <div class="row"><button id="mk">Créer une salle</button><button id="jn" class="alt">Rejoindre</button></div>
+      ${pc ? `<div class="row"><button id="jn" class="big">Rejoindre la salle</button></div>
+        <div class="row"><button id="mk" class="alt">Créer ma propre salle</button></div>`
+           : `<div class="row"><button id="mk" class="big">Créer une salle</button></div>
+        <p class="mut">Pour rejoindre une partie, ouvrez le lien partagé par l'hôte.</p>`}
       <p class="err" id="msg">${esc(msg)}</p>
     </div>`;
   const name = () => document.getElementById("nm").value.trim(), fail = t => document.getElementById("msg").textContent = t;
   const newId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  document.getElementById("mk").onclick = async () => {
+  const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
+  on("mk", async () => {
     if (!name()) return fail("Entrez votre nom.");
     localStorage.setItem("nom", name());
     code = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random() * 24 | 0]).join("");
@@ -189,22 +193,20 @@ function home(msg = "") {
       await tmo(set(ref(db, `rooms/${code}`), { state: "lobby", host: me.id, rules, players: { [me.id]: { name: me.name } } }), 8000);
     } catch (e) { return fail(why(e)); }
     listen();
-  };
-  document.getElementById("jn").onclick = async () => {
-    const c = document.getElementById("cd").value.trim().toUpperCase();
+  });
+  on("jn", async () => {
     if (!name()) return fail("Entrez votre nom.");
-    if (c.length !== 4) return fail("Le code comporte 4 lettres.");
     localStorage.setItem("nom", name());
     try {
       fail("Connexion à la base…"); await dbReady;
-      const s = await tmo(get(ref(db, `rooms/${c}`)), 8000);
-      if (!s.exists()) return fail("Salle introuvable.");
+      const s = await tmo(get(ref(db, `rooms/${pc}`)), 8000);
+      if (!s.exists()) return fail("Salle introuvable : vérifiez le lien.");
       if (s.val().state !== "lobby") return fail("La partie a déjà commencé.");
-      code = c; me = { id: newId(), name: name() };
+      code = pc; me = { id: newId(), name: name() };
       await tmo(set(ref(db, `rooms/${code}/players/${me.id}`), { name: me.name }), 8000);
     } catch (e) { return fail(why(e)); }
     listen();
-  };
+  });
 }
 
 /* ---- Salle ---- */
