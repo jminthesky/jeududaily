@@ -73,7 +73,8 @@ details summary{cursor:pointer;font-weight:800}
 .fin .rk{width:34px;font-weight:800;color:var(--gold);font-size:1.3rem}.fin .nm{flex:1;font-weight:800}.fin .pt{font-weight:800;font-size:1.2rem}
 s{position:fixed;top:-20px;width:9px;height:15px;z-index:9;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
-.how{margin:6px 0 14px;padding-left:20px}.how li{margin:5px 0}h3{margin:16px 0 4px;font-size:1.05rem}.ban ul{margin:8px 0 0}.ban p{margin:6px 0}
+.lk{display:flex;gap:8px;margin-top:12px}.lk input{flex:1;min-width:0;font-size:.85rem}.lk button{flex:none;padding:10px 14px}
+.sum{margin:0 0 10px;color:var(--mut);font-size:.92rem}.ban ul{margin:8px 0 0}.ban p{margin:6px 0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -108,25 +109,16 @@ function desc(ch, i) {
   const o = ch.o[i], L = ch.o.length;
   const nx = Array.from({ length: o.b }, (_, j) => ch.o[(i + 1 + j) % L].n).join(", ");
   return { fixe: `+${o.a} pts`, seul: `+${o.a} si seul, sinon +${o.b}`, meme: `+${o.a} par autre joueur identique`,
-    moins: `${o.a} − ${o.b} par autre joueur identique`, cible: `+${o.a} par joueur « ${(ch.o[o.t] || {}).n} »`, bat: `+${o.a} par joueur ayant pris ${nx}`, duel: `victoire +${o.a}, égalité +${o.b}` }[o.k];
+    moins: `${o.a} − ${o.b} par autre joueur identique`, cible: `+${o.a} par joueur « ${(ch.o[o.t] || {}).n} »`, bat: `+${o.a} par joueur ayant pris ${nx}`, duel: `bat ${ch.o[(i + 1) % L].e} ${ch.o[(i + 1) % L].n}` }[o.k];
 }
-function rule(ch, i) {
-  const o = ch.o[i], L = ch.o.length, nm = j => `${esc(ch.o[j].e)} ${esc(ch.o[j].n)}`;
-  const nx = Array.from({ length: o.b }, (_, j) => nm((i + 1 + j) % L)).join(", ");
-  return { fixe: `+${o.a} pts, quoi que fassent les autres.`,
-    seul: `+${o.a} pts si vous êtes le seul à le choisir, sinon +${o.b}.`,
-    meme: `+${o.a} pts par autre joueur ayant fait le même choix (à deux = +${o.a}, à trois = +${2 * o.a}).`,
-    moins: `${o.a} pts, moins ${o.b} par autre joueur ayant fait le même choix (jamais sous 0). Seul = ${o.a}, à deux = ${Math.max(0, o.a - o.b)}, à trois = ${Math.max(0, o.a - 2 * o.b)}.`,
-    cible: `+${o.a} pts par joueur ayant choisi ${nm(o.t)}.`,
-    bat: `+${o.a} pts par joueur ayant choisi ${nx}.`,
-    duel: `bat ${nm((i + 1) % L)} (+${o.a}), même objet (+${o.b}), perd contre ${nm((i + L - 1) % L)} (0).` }[o.k];
-}
-function explain(ch) {
-  const ks = new Set(ch.o.map(o => o.k)), k = ks.size === 1 ? [...ks][0] : "", cy = ch.o.map(o => `${esc(o.e)} ${esc(o.n)}`);
-  const intro = { duel: `Vous affrontez chacun des autres joueurs, un par un : ${cy.join(" bat ")} bat ${cy[0]}. Chaque victoire, égalité ou défaite rapporte des points.`,
-    moins: "Chaque option a une valeur de départ, mais chaque autre joueur qui prend la même option vous fait perdre des points : le plus riche est aussi le plus disputé.",
-    bat: "Chaque option rapporte des points selon ce que les autres ont choisi." }[k] || "Chaque option a sa propre règle : ce qu'elle rapporte dépend de ce que choisissent les autres.";
-  return `<p>${intro}</p><ul class="how">${ch.o.map((o, i) => `<li><b>${esc(o.e)} ${esc(o.n)}</b> : ${rule(ch, i)}</li>`).join("")}</ul>`;
+function summ(ch) {
+  const ks = new Set(ch.o.map(o => o.k)), k = ks.size === 1 ? [...ks][0] : [...ks].every(x => x === "moins" || x === "seul") ? "crowd" : "", f = ch.o[0];
+  return { duel: `Duel contre chaque joueur : ${ch.o.map(o => esc(o.e)).join(" > ")} > ${esc(f.e)}. Victoire +${f.a}, égalité +${f.b}, défaite 0.`,
+    moins: "Valeur de départ, moins des points par autre joueur au même choix.",
+    crowd: "Plus vous êtes seul sur un choix, plus il rapporte : chaque rival au même choix vous retire des points.",
+    bat: "Points pour chaque joueur dont l'option est battue par la vôtre.",
+    fixe: "Points fixes.", seul: "Gros bonus si vous êtes seul.", meme: "Points par joueur ayant fait le même choix.",
+    cible: "Points selon le choix des autres." }[k] || "Certaines options sont sûres, d'autres dépendent des choix des autres.";
 }
 function score(p, k, all, R) {
   const ch = R.c[k], c = p.choices[k], o = ch.o[c], ot = all.filter(x => x.id !== p.id);
@@ -179,10 +171,12 @@ let me, code, host = false, sel = [null, null, null], last, played = false, draw
 
 /* ---- Accueil ---- */
 function home(msg = "") {
+  const pc = (new URLSearchParams(location.search).get("salle") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
   $.innerHTML = hdr("Expédition", "Trois choix en secret, une révélation pour tous.") + `
     <div class="card">
+      ${pc ? `<p class="ok">Salle ${pc} : entrez votre nom, puis cliquez sur « Rejoindre ».</p>` : ""}
       <label for="nm">Votre nom</label><input id="nm" maxlength="16" autocomplete="off" value="${esc(localStorage.getItem("nom") || "")}">
-      <label for="cd">Code de la salle (pour rejoindre)</label><input id="cd" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ex. KTRB">
+      <label for="cd">Code de la salle (pour rejoindre)</label><input id="cd" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ex. KTRB" value="${pc}">
       <div class="row"><button id="mk">Créer une salle</button><button id="jn" class="alt">Rejoindre</button></div>
       <p class="err" id="msg">${esc(msg)}</p>
     </div>`;
@@ -241,12 +235,12 @@ function render() {
   }
   sel = sel.map((v, k) => v != null && v < R.c[k].o.length ? v : null);
   const mine = pl.find(p => p.id === me.id), done = pl.filter(p => p.choices).length;
-  let h = `<div class="card"><span class="mut">Code de la salle, à partager :</span>
+  let h = `<div class="card"><span class="mut">Code de la salle, ou lien à partager :</span>
     <div class="code">${[...code].map(c => `<b class="ct">${c}</b>`).join("")}</div>
+    <div class="lk"><input id="lnk" readonly value="${location.href.split(/[?#]/)[0]}?salle=${code}" aria-label="Lien de la salle"><button id="cp" class="alt">Copier le lien</button></div>
     <div class="pls">${pl.map(p => `<div class="pl ${p.choices ? "v" : ""}">${av(p.name)}<div><b>${esc(p.name)}</b><br><small>${p.id === last.host ? "hôte · " : ""}${p.choices ? "prêt" : "réfléchit…"}</small></div></div>`).join("")}</div></div>`;
-  h += `<div class="card"><b>📖 Comment les points sont calculés</b><p class="mut">Votre score final est la somme des 3 choix. Chaque choix se calcule séparément, à partir de ce que les autres ont choisi.</p>${R.c.map((ch, k) => `<h3>${k + 1}. ${esc(ch.title)}</h3>${explain(ch)}`).join("")}</div>`;
   if (mine && !mine.choices) {
-    h += R.c.map((ch, k) => `<h2>${esc(ch.title)}</h2><div class="tl">${ch.o.map((o, i) =>
+    h += R.c.map((ch, k) => `<h2>${esc(ch.title)}</h2><p class="sum">${summ(ch)}</p><div class="tl">${ch.o.map((o, i) =>
       `<button class="t ${sel[k] === i ? "on" : ""}" data-k="${k}" data-i="${i}"><span class="ic">${esc(o.e)}</span><b>${esc(o.n)}</b><small>${esc(desc(ch, i))}</small></button>`).join("")}</div>`).join("");
     h += `<div class="row"><button id="ok" ${sel.includes(null) ? "disabled" : ""}>Valider mes choix</button></div>`;
   } else {
@@ -287,6 +281,11 @@ $.addEventListener("click", async e => {
   if (b.id === "ok") return update(ref(db, `rooms/${code}/players/${me.id}`), { choices: sel, ts: serverTimestamp() });
   if (b.id === "go") return update(ref(db, `rooms/${code}`), { state: "show" });
   if (b.id === "calc") return update(ref(db, `rooms/${code}`), { state: "calc", calcAt: serverTimestamp() });
+  if (b.id === "cp") {
+    const inp = document.getElementById("lnk"), ok = () => { b.textContent = "Lien copié ✓"; setTimeout(() => { if (b.isConnected) b.textContent = "Copier le lien"; }, 2000); };
+    try { await navigator.clipboard.writeText(inp.value); ok(); } catch (e) { inp.select(); document.execCommand("copy"); ok(); }
+    return;
+  }
   if (!d.act) return;
   const msg = t => document.getElementById("em").textContent = t;
   if (d.act === "add") { draft.c[d.k].o.push(O("Nouveau", "✨", "fixe", 1)); drawEd(); }
@@ -325,8 +324,8 @@ async function calc(pl) {
   document.getElementById("act").innerHTML = "";
   await wait(1200);
   for (let k = 0; k < 3; k++) {
-    document.getElementById("ban").innerHTML = `<div class="ban"><b>${k + 1}. ${esc(R.c[k].title)}</b>${explain(R.c[k])}</div>`;
-    await wait(5500);
+    document.getElementById("ban").innerHTML = `<div class="ban"><b>${k + 1}. ${esc(R.c[k].title)}</b><p>${summ(R.c[k])}</p></div>`;
+    await wait(3500);
     for (let i = 0; i < pl.length; i++) {
       const p = pl[i], row = document.getElementById("r-" + p.id), r = score(p, k, pl, R), o = R.c[k].o[p.choices[k]];
       row.classList.add("act");
