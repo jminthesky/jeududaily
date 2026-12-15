@@ -64,13 +64,8 @@ details summary{cursor:pointer;font-weight:800}
 .sl em{font-style:normal;font-weight:800;font-size:1.2rem;color:var(--mint)}
 @keyframes fl{from{transform:rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
-.pod{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:24px 0 12px}
-.pd{flex:1;max-width:200px;display:grid;justify-items:center;gap:4px;animation:pop .8s both}
-.pd .cr{font-size:2rem;height:2.4rem}.pd b{text-align:center}.pd .pt{font-size:1.5rem;font-weight:800;color:var(--gold)}
-.pd .bl{width:100%;display:grid;place-items:center;font-size:2.4rem;font-weight:800;border-radius:14px 14px 0 0;background:linear-gradient(var(--gold),var(--coral));color:#2a1500}
-.pd.r1 .bl{background:linear-gradient(#e8eef0,#9db3bd)}.pd.r2 .bl{background:linear-gradient(#e0a070,#a8643a)}
 .fin{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:8px 0;border:1px solid var(--ln);border-radius:14px;background:var(--glass);animation:pop .6s both}
-.fin .rk{width:34px;font-weight:800;color:var(--gold);font-size:1.3rem}.fin .nm{flex:1;font-weight:800}.fin .pt{font-weight:800;font-size:1.2rem}
+.fin.w{border:2px solid var(--gold);background:rgba(255,193,90,.12);box-shadow:0 8px 30px rgba(255,193,90,.25)}.fin small{display:block;color:var(--mut);font-weight:400;font-size:.8rem}.fin .rk{width:34px;font-weight:800;color:var(--gold);font-size:1.3rem}.fin .nm{flex:1;font-weight:800}.fin .pt{font-weight:800;font-size:1.2rem}
 s{position:fixed;top:-20px;width:9px;height:15px;z-index:9;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .lk{display:flex;gap:8px;margin-top:12px}.lk input{flex:1;min-width:0;font-size:.85rem}.lk button{flex:none;padding:10px 14px}
@@ -301,7 +296,7 @@ $.addEventListener("click", async e => {
 /* ---- Révélation ---- */
 function countTo(el, a, b) {
   const t0 = performance.now();
-  (function f(t) { const x = Math.min(1, (t - t0) / 900); el.textContent = Math.round(a + (b - a) * x); if (x < 1) requestAnimationFrame(f); })(t0);
+  (function f(t) { const x = Math.min(1, (t - t0) / 500); el.textContent = Math.round(a + (b - a) * x); if (x < 1) requestAnimationFrame(f); })(t0);
 }
 function confetti() {
   for (let i = 0; i < 44; i++) { const s = document.createElement("s");
@@ -322,40 +317,37 @@ async function calc(pl) {
   document.getElementById("hd1").textContent = "Calcul des points";
   document.querySelectorAll(".tt").forEach(e => e.textContent = "0");
   document.getElementById("act").innerHTML = "";
-  await wait(1200);
+  await wait(400);
   for (let k = 0; k < 3; k++) {
     document.getElementById("ban").innerHTML = `<div class="ban"><b>${k + 1}. ${esc(R.c[k].title)}</b><p>${summ(R.c[k])}</p></div>`;
-    await wait(3500);
+    await wait(1500);
     for (let i = 0; i < pl.length; i++) {
       const p = pl[i], row = document.getElementById("r-" + p.id), r = score(p, k, pl, R), o = R.c[k].o[p.choices[k]];
       row.classList.add("act");
       const cell = row.querySelectorAll(".sl")[k];
       cell.className = "sl on";
       cell.innerHTML = `<span class="ic">${esc(o.e)}</span><b>${esc(o.n)}</b><small>${esc(r.txt).replace(/\n/g, "<br>")}</small><em>+${r.pts}</em>`;
-      await wait(1700);
       countTo(row.querySelector(".tt"), tot[i], tot[i] + r.pts);
       tot[i] += r.pts; p["s" + k] = r.pts;
-      await wait(1700);
-      row.classList.remove("act");
+      await wait(250);
     }
-    await wait(900);
+    await wait(1000);
+    document.querySelectorAll(".pc.act").forEach(e => e.classList.remove("act"));
+    await wait(200);
   }
   document.getElementById("ban").innerHTML = `<div class="ban"><b>Classement final</b></div>`;
-  await wait(1500);
+  await wait(500);
   const rk = pl.map((p, i) => ({ ...p, total: tot[i] })).sort((a, b) => b.total - a.total || b.s0 - a.s0 || b.s1 - a.s1 || a.ts - b.ts);
   const tie = i => (rk[i - 1] && rk[i - 1].total === rk[i].total) || (rk[i + 1] && rk[i + 1].total === rk[i].total) ? `<small class="mut" style="display:block;font-weight:400">égalité départagée</small>` : "";
   document.getElementById("bd").remove();
   document.querySelector(".cmp").classList.remove("spin");
   const end = document.getElementById("end");
-  end.innerHTML = `<div class="pod" id="pod"></div><div id="rest"></div>`;
-  const pod = document.getElementById("pod"), rest = document.getElementById("rest");
-  for (let i = rk.length - 1; i >= 3; i--) {
-    rest.insertAdjacentHTML("afterbegin", `<div class="fin"><span class="rk">${i + 1}</span>${av(rk[i].name)}<span class="nm">${esc(rk[i].name)}${tie(i)}</span><span class="pt">${rk[i].total} pts</span></div>`);
-    await wait(1000);
-  }
-  for (let i = Math.min(2, rk.length - 1); i >= 0; i--) {
-    pod.insertAdjacentHTML("beforeend", `<div class="pd r${i}" style="order:${[2, 1, 3][i]}"><div class="cr">${i === 0 ? "👑" : ""}</div>${av(rk[i].name)}<b>${esc(rk[i].name)}</b><span class="pt">${rk[i].total} pts</span>${tie(i)}<div class="bl" style="height:${[150, 110, 80][i]}px">${i + 1}</div></div>`);
-    await wait(i === 1 ? 2000 : 1500);
+  end.innerHTML = `<div id="list"></div>`;
+  const list = document.getElementById("list");
+  for (let i = rk.length - 1; i >= 0; i--) {
+    const p = rk[i], det = R.c.map((c, k) => `${esc(c.o[p.choices[k]].e)} ${p["s" + k]}`).join(" · ");
+    list.insertAdjacentHTML("afterbegin", `<div class="fin ${i === 0 ? "w" : ""}"><span class="rk">${i + 1}</span>${av(p.name)}<span class="nm">${i === 0 ? "👑 " : ""}${esc(p.name)}<small>${det}</small>${tie(i)}</span><span class="pt">${p.total} pts</span></div>`);
+    await wait(i === 0 ? 900 : 400);
   }
   confetti();
   end.insertAdjacentHTML("beforeend", `<p class="mut">En cas d\u2019égalité : départage au score du choix 1, puis du choix 2, puis au plus rapide à valider.</p><div class="row"><button id="again">Nouvelle partie</button></div>`);
