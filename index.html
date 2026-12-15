@@ -73,6 +73,7 @@ details summary{cursor:pointer;font-weight:800}
 .fin .rk{width:34px;font-weight:800;color:var(--gold);font-size:1.3rem}.fin .nm{flex:1;font-weight:800}.fin .pt{font-weight:800;font-size:1.2rem}
 s{position:fixed;top:-20px;width:9px;height:15px;z-index:9;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.how{margin:6px 0 14px;padding-left:20px}.how li{margin:5px 0}h3{margin:16px 0 4px;font-size:1.05rem}.ban ul{margin:8px 0 0}.ban p{margin:6px 0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -80,7 +81,7 @@ s{position:fixed;top:-20px;width:9px;height:15px;z-index:9;pointer-events:none;a
 <main id="app"></main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-import { getDatabase, ref, set, update, get, onValue } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
+import { getDatabase, ref, set, update, get, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
 
 /* ====== À REMPLACER par la configuration de votre projet Firebase ====== */
 const firebaseConfig = {
@@ -95,19 +96,37 @@ const firebaseConfig = {
 /* ======================================================================= */
 
 /* ---- Règles : chaque option a un effet (kind) ---- */
-const KINDS = { fixe: "Points fixes", seul: "Bonus si seul", meme: "Par joueur identique", moins: "Valeur moins la foule", cible: "Par joueur ayant choisi…", bat: "Bat les options suivantes" };
+const KINDS = { fixe: "Points fixes", seul: "Bonus si seul", meme: "Par joueur identique", moins: "Valeur moins la foule", cible: "Par joueur ayant choisi…", bat: "Bat les options suivantes", duel: "Duel (bat l'option suivante)" };
 const O = (n, e, k, a = 0, b = 0, t = 0) => ({ n, e, k, a, b, t });
 const DEF = { c: [
-  { title: "Destination", o: [O("Forêt","🌲","moins",2,1), O("Rivière","🌊","moins",3,1), O("Montagne","⛰️","moins",4,1), O("Désert","🏜️","moins",5,1), O("Île","🏝️","moins",6,1)] },
-  { title: "Équipement", o: [O("Pelle","⛏️","bat",2,2), O("Corde","🪢","bat",2,2), O("Boussole","🧭","bat",2,2), O("Tente","⛺","bat",2,2), O("Radio","📻","bat",2,2)] },
-  { title: "Attitude", o: [O("Prudent","🛡️","fixe",3), O("Audacieux","🔥","seul",8,0), O("Coopératif","🤝","meme",2), O("Opportuniste","🦊","cible",1,0,0)] }
+  { title: "Destination", o: [O("Forêt","🌲","moins",5,2), O("Rivière","🌊","moins",6,3), O("Montagne","⛰️","moins",7,4), O("Île au trésor","🏝️","seul",8,1)] },
+  { title: "Bataille des objets", o: [O("Arc","🏹","duel",2,1), O("Machette","🗡️","duel",2,1), O("Bouclier","🛡️","duel",2,1)] },
+  { title: "Attitude", o: [O("Prudent","🐢","fixe",3), O("Audacieux","🔥","seul",8,0), O("Opportuniste","🦊","cible",2,0,0)] }
 ] };
 
 function desc(ch, i) {
   const o = ch.o[i], L = ch.o.length;
   const nx = Array.from({ length: o.b }, (_, j) => ch.o[(i + 1 + j) % L].n).join(", ");
   return { fixe: `+${o.a} pts`, seul: `+${o.a} si seul, sinon +${o.b}`, meme: `+${o.a} par autre joueur identique`,
-    moins: `${o.a} − ${o.b} par autre joueur identique`, cible: `+${o.a} par joueur « ${(ch.o[o.t] || {}).n} »`, bat: `+${o.a} par joueur ayant pris ${nx}` }[o.k];
+    moins: `${o.a} − ${o.b} par autre joueur identique`, cible: `+${o.a} par joueur « ${(ch.o[o.t] || {}).n} »`, bat: `+${o.a} par joueur ayant pris ${nx}`, duel: `victoire +${o.a}, égalité +${o.b}` }[o.k];
+}
+function rule(ch, i) {
+  const o = ch.o[i], L = ch.o.length, nm = j => `${esc(ch.o[j].e)} ${esc(ch.o[j].n)}`;
+  const nx = Array.from({ length: o.b }, (_, j) => nm((i + 1 + j) % L)).join(", ");
+  return { fixe: `+${o.a} pts, quoi que fassent les autres.`,
+    seul: `+${o.a} pts si vous êtes le seul à le choisir, sinon +${o.b}.`,
+    meme: `+${o.a} pts par autre joueur ayant fait le même choix (à deux = +${o.a}, à trois = +${2 * o.a}).`,
+    moins: `${o.a} pts, moins ${o.b} par autre joueur ayant fait le même choix (jamais sous 0). Seul = ${o.a}, à deux = ${Math.max(0, o.a - o.b)}, à trois = ${Math.max(0, o.a - 2 * o.b)}.`,
+    cible: `+${o.a} pts par joueur ayant choisi ${nm(o.t)}.`,
+    bat: `+${o.a} pts par joueur ayant choisi ${nx}.`,
+    duel: `bat ${nm((i + 1) % L)} (+${o.a}), même objet (+${o.b}), perd contre ${nm((i + L - 1) % L)} (0).` }[o.k];
+}
+function explain(ch) {
+  const ks = new Set(ch.o.map(o => o.k)), k = ks.size === 1 ? [...ks][0] : "", cy = ch.o.map(o => `${esc(o.e)} ${esc(o.n)}`);
+  const intro = { duel: `Vous affrontez chacun des autres joueurs, un par un : ${cy.join(" bat ")} bat ${cy[0]}. Chaque victoire, égalité ou défaite rapporte des points.`,
+    moins: "Chaque option a une valeur de départ, mais chaque autre joueur qui prend la même option vous fait perdre des points : le plus riche est aussi le plus disputé.",
+    bat: "Chaque option rapporte des points selon ce que les autres ont choisi." }[k] || "Chaque option a sa propre règle : ce qu'elle rapporte dépend de ce que choisissent les autres.";
+  return `<p>${intro}</p><ul class="how">${ch.o.map((o, i) => `<li><b>${esc(o.e)} ${esc(o.n)}</b> : ${rule(ch, i)}</li>`).join("")}</ul>`;
 }
 function score(p, k, all, R) {
   const ch = R.c[k], c = p.choices[k], o = ch.o[c], ot = all.filter(x => x.id !== p.id);
@@ -117,6 +136,8 @@ function score(p, k, all, R) {
   if (o.k === "meme") return { pts: o.a * sm, txt: `${sm} autre${s(sm)} identique${s(sm)} × ${o.a}` };
   if (o.k === "moins") return { pts: Math.max(0, o.a - o.b * sm), txt: `${o.a} − ${o.b} × ${sm} autre${s(sm)}` };
   if (o.k === "cible") { const n = ot.filter(x => x.choices[k] === o.t).length; return { pts: o.a * n, txt: `${n} « ${ch.o[o.t].n} » × ${o.a}` }; }
+  if (o.k === "duel") { const L = ch.o.length, w = ot.filter(x => x.choices[k] === (c + 1) % L).length, l = ot.filter(x => x.choices[k] === (c + L - 1) % L).length;
+    return { pts: o.a * w + o.b * sm, txt: `✅ ${w} victoire${s(w)} × ${o.a}\n🤝 ${sm} égalité${s(sm)} × ${o.b}\n❌ ${l} défaite${s(l)}` }; }
   const L = ch.o.length, set = Array.from({ length: o.b }, (_, j) => (c + 1 + j) % L), h = ot.filter(x => set.includes(x.choices[k]));
   return { pts: o.a * h.length, txt: h.length ? `bat ${h.map(x => x.name).join(", ")}` : "ne bat personne" };
 }
@@ -154,7 +175,7 @@ dbReady.catch(() => {});
 function tmo(p, ms) { return Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]); }
 const why = e => e.message === "timeout" ? "Pas de réponse de la base. Vérifiez que Realtime Database est créée (Console Firebase → Build → Realtime Database) ; sinon ajoutez databaseURL dans firebaseConfig."
   : /permission/i.test(e.message) ? "Accès refusé : vérifiez les règles de la base (lecture et écriture sur rooms)." : "Erreur : " + e.message;
-let me, code, host = false, sel = [null, null, null], last, played = false, R = DEF, draft;
+let me, code, host = false, sel = [null, null, null], last, played = false, drawn = false, off = 0, R = DEF, draft;
 
 /* ---- Accueil ---- */
 function home(msg = "") {
@@ -203,14 +224,19 @@ function listen() {
     (host ? `<details id="ed" class="card"><summary>Modifier les règles</summary><div id="edb"></div></details>` : "");
   const ed = document.getElementById("ed");
   if (ed) ed.ontoggle = () => { if (ed.open) { draft = JSON.parse(JSON.stringify(R)); drawEd(); } };
+  onValue(ref(db, ".info/serverTimeOffset"), s => off = s.val() || 0);
   onValue(ref(db, `rooms/${code}`), s => { last = s.val(); if (last) render(); });
 }
 
 function render() {
   R = JSON.parse(last.rules || JSON.stringify(DEF));
   const pl = Object.entries(last.players || {}).map(([id, p]) => ({ id, ...p }));
-  if (last.state === "reveal") {
-    if (!played) { played = true; reveal(pl.filter(p => p.choices).sort((a, b) => a.id.localeCompare(b.id))); }
+  if (last.state === "show" || last.state === "calc") {
+    const ps = pl.filter(p => p.choices).sort((a, b) => a.id.localeCompare(b.id));
+    if (!drawn) { drawn = true; drawBoard(ps); }
+    const act = document.getElementById("act");
+    if (last.state === "show" && act) act.innerHTML = host ? `<button id="calc">Lancer le calcul des points</button>` : `<p class="mut">L'hôte va lancer le calcul des points…</p>`;
+    if (last.state === "calc" && !played) { played = true; calc(ps); }
     return;
   }
   sel = sel.map((v, k) => v != null && v < R.c[k].o.length ? v : null);
@@ -218,14 +244,15 @@ function render() {
   let h = `<div class="card"><span class="mut">Code de la salle, à partager :</span>
     <div class="code">${[...code].map(c => `<b class="ct">${c}</b>`).join("")}</div>
     <div class="pls">${pl.map(p => `<div class="pl ${p.choices ? "v" : ""}">${av(p.name)}<div><b>${esc(p.name)}</b><br><small>${p.id === last.host ? "hôte · " : ""}${p.choices ? "prêt" : "réfléchit…"}</small></div></div>`).join("")}</div></div>`;
+  h += `<div class="card"><b>📖 Comment les points sont calculés</b><p class="mut">Votre score final est la somme des 3 choix. Chaque choix se calcule séparément, à partir de ce que les autres ont choisi.</p>${R.c.map((ch, k) => `<h3>${k + 1}. ${esc(ch.title)}</h3>${explain(ch)}`).join("")}</div>`;
   if (mine && !mine.choices) {
     h += R.c.map((ch, k) => `<h2>${esc(ch.title)}</h2><div class="tl">${ch.o.map((o, i) =>
       `<button class="t ${sel[k] === i ? "on" : ""}" data-k="${k}" data-i="${i}"><span class="ic">${esc(o.e)}</span><b>${esc(o.n)}</b><small>${esc(desc(ch, i))}</small></button>`).join("")}</div>`).join("");
     h += `<div class="row"><button id="ok" ${sel.includes(null) ? "disabled" : ""}>Valider mes choix</button></div>`;
   } else {
     h += `<p class="ok">Vos choix sont validés. En attente des autres joueurs (${done}/${pl.length}).</p>`;
-    h += host ? `<div class="row"><button id="go" ${done < 2 ? "disabled" : ""}>Lancer la révélation</button></div><p class="mut">Seuls les joueurs ayant validé participent (minimum 2).</p>`
-              : `<p class="mut">L'hôte lancera la révélation.</p>`;
+    h += host ? `<div class="row"><button id="go" ${done < 2 ? "disabled" : ""}>Dévoiler les choix</button></div><p class="mut">Seuls les joueurs ayant validé participent (minimum 2).</p>`
+              : `<p class="mut">L'hôte dévoilera les choix.</p>`;
   }
   document.getElementById("lob").innerHTML = h;
 }
@@ -239,6 +266,7 @@ function drawEd() {
       <div class="f"><div><label>Effet</label><select ${at(k, i, "k")}>${Object.entries(KINDS).map(([v, l]) => `<option value="${v}" ${o.k === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       <div><label>Points</label><input type="number" ${at(k, i, "a")} value="${o.a}"></div>
       ${o.k === "moins" ? `<div><label>Malus par joueur</label><input type="number" ${at(k, i, "b")} value="${o.b}"></div>` : ""}
+      ${o.k === "duel" ? `<div><label>Points si égalité</label><input type="number" ${at(k, i, "b")} value="${o.b}"></div>` : ""}
       ${o.k === "seul" ? `<div><label>Points sinon</label><input type="number" ${at(k, i, "b")} value="${o.b}"></div>` : ""}
       ${o.k === "bat" ? `<div><label>Nb d'options battues</label><input type="number" min="1" ${at(k, i, "b")} value="${o.b}"></div>` : ""}
       ${o.k === "cible" ? `<div><label>Option visée</label><select ${at(k, i, "t")}>${ch.o.map((x, j) => `<option value="${j}" ${o.t === j ? "selected" : ""}>${esc(x.n)}</option>`).join("")}</select></div>` : ""}
@@ -256,8 +284,9 @@ $.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (b.classList.contains("t")) { sel[+d.k] = +d.i; return render(); }
-  if (b.id === "ok") return update(ref(db, `rooms/${code}/players/${me.id}`), { choices: sel });
-  if (b.id === "go") return update(ref(db, `rooms/${code}`), { state: "reveal" });
+  if (b.id === "ok") return update(ref(db, `rooms/${code}/players/${me.id}`), { choices: sel, ts: serverTimestamp() });
+  if (b.id === "go") return update(ref(db, `rooms/${code}`), { state: "show" });
+  if (b.id === "calc") return update(ref(db, `rooms/${code}`), { state: "calc", calcAt: serverTimestamp() });
   if (!d.act) return;
   const msg = t => document.getElementById("em").textContent = t;
   if (d.act === "add") { draft.c[d.k].o.push(O("Nouveau", "✨", "fixe", 1)); drawEd(); }
@@ -280,47 +309,57 @@ function confetti() {
     s.style.cssText = `left:${Math.random() * 100}vw;background:hsl(${Math.random() * 360} 85% 60%);animation-delay:${Math.random() * 1.5}s;animation-duration:${2.5 + Math.random() * 2}s`;
     document.body.appendChild(s); setTimeout(() => s.remove(), 6500); }
 }
-async function reveal(pl) {
+function drawBoard(pl) {
+  $.innerHTML = `<header class="hd">${compass()}<div><h1 id="hd1">Les choix sont dévoilés</h1><p class="mut">Les points ne sont pas encore calculés.</p></div></header>
+    <div id="act" class="row"></div><div id="ban"></div>
+    <div class="gr" id="bd">${pl.map((p, i) => `<div class="pc" id="r-${p.id}"><div class="ph">${av(p.name)}<b>${esc(p.name)}</b><span class="tt">?</span></div>
+      ${R.c.map((c, k) => { const o = c.o[p.choices[k]]; return `<div class="sl on" style="animation-delay:${(i * 3 + k) * 0.2}s"><small>${esc(c.title)}</small><span class="ic">${esc(o.e)}</span><b>${esc(o.n)}</b></div>`; }).join("")}</div>`).join("")}</div><div id="end"></div>`;
+}
+async function calc(pl) {
   const tot = pl.map(() => 0);
-  $.innerHTML = `<header class="hd">${compass("spin")}<div><h1>Révélation</h1><p class="mut">Les sacs sont ouverts…</p></div></header><div id="ban"></div>
-    <div class="gr" id="bd">${pl.map(p => `<div class="pc" id="r-${p.id}"><div class="ph">${av(p.name)}<b>${esc(p.name)}</b><span class="tt">0</span></div>
-      ${R.c.map(c => `<div class="sl"><small>${esc(c.title)}</small><b>?</b></div>`).join("")}</div>`).join("")}</div><div id="end"></div>`;
-  await sleep(1500);
+  let T = last.calcAt || Date.now() + off;
+  const wait = async ms => { T += ms; const d = T - (Date.now() + off); if (d > 0) await sleep(d); };
+  document.querySelector(".cmp").classList.add("spin");
+  document.getElementById("hd1").textContent = "Calcul des points";
+  document.querySelectorAll(".tt").forEach(e => e.textContent = "0");
+  document.getElementById("act").innerHTML = "";
+  await wait(1200);
   for (let k = 0; k < 3; k++) {
-    document.getElementById("ban").innerHTML = `<div class="ban"><b>${esc(R.c[k].title)}</b><br><span class="mut">Chaque option rapporte des points selon ce que les autres ont choisi.</span></div>`;
-    await sleep(2800);
+    document.getElementById("ban").innerHTML = `<div class="ban"><b>${k + 1}. ${esc(R.c[k].title)}</b>${explain(R.c[k])}</div>`;
+    await wait(5500);
     for (let i = 0; i < pl.length; i++) {
       const p = pl[i], row = document.getElementById("r-" + p.id), r = score(p, k, pl, R), o = R.c[k].o[p.choices[k]];
       row.classList.add("act");
       const cell = row.querySelectorAll(".sl")[k];
       cell.className = "sl on";
-      cell.innerHTML = `<span class="ic">${esc(o.e)}</span><b>${esc(o.n)}</b><small>${esc(r.txt)}</small><em>+${r.pts}</em>`;
-      await sleep(1700);
+      cell.innerHTML = `<span class="ic">${esc(o.e)}</span><b>${esc(o.n)}</b><small>${esc(r.txt).replace(/\n/g, "<br>")}</small><em>+${r.pts}</em>`;
+      await wait(1700);
       countTo(row.querySelector(".tt"), tot[i], tot[i] + r.pts);
       tot[i] += r.pts; p["s" + k] = r.pts;
-      await sleep(1700);
+      await wait(1700);
       row.classList.remove("act");
     }
-    await sleep(900);
+    await wait(900);
   }
   document.getElementById("ban").innerHTML = `<div class="ban"><b>Classement final</b></div>`;
-  await sleep(1500);
-  const rk = pl.map((p, i) => ({ ...p, total: tot[i] })).sort((a, b) => b.total - a.total || b.s0 - a.s0);
+  await wait(1500);
+  const rk = pl.map((p, i) => ({ ...p, total: tot[i] })).sort((a, b) => b.total - a.total || b.s0 - a.s0 || b.s1 - a.s1 || a.ts - b.ts);
+  const tie = i => (rk[i - 1] && rk[i - 1].total === rk[i].total) || (rk[i + 1] && rk[i + 1].total === rk[i].total) ? `<small class="mut" style="display:block;font-weight:400">égalité départagée</small>` : "";
   document.getElementById("bd").remove();
   document.querySelector(".cmp").classList.remove("spin");
   const end = document.getElementById("end");
   end.innerHTML = `<div class="pod" id="pod"></div><div id="rest"></div>`;
   const pod = document.getElementById("pod"), rest = document.getElementById("rest");
   for (let i = rk.length - 1; i >= 3; i--) {
-    rest.insertAdjacentHTML("afterbegin", `<div class="fin"><span class="rk">${i + 1}</span>${av(rk[i].name)}<span class="nm">${esc(rk[i].name)}</span><span class="pt">${rk[i].total} pts</span></div>`);
-    await sleep(1000);
+    rest.insertAdjacentHTML("afterbegin", `<div class="fin"><span class="rk">${i + 1}</span>${av(rk[i].name)}<span class="nm">${esc(rk[i].name)}${tie(i)}</span><span class="pt">${rk[i].total} pts</span></div>`);
+    await wait(1000);
   }
   for (let i = Math.min(2, rk.length - 1); i >= 0; i--) {
-    pod.insertAdjacentHTML("beforeend", `<div class="pd r${i}" style="order:${[2, 1, 3][i]}"><div class="cr">${i === 0 ? "👑" : ""}</div>${av(rk[i].name)}<b>${esc(rk[i].name)}</b><span class="pt">${rk[i].total} pts</span><div class="bl" style="height:${[150, 110, 80][i]}px">${i + 1}</div></div>`);
-    await sleep(i === 1 ? 2000 : 1500);
+    pod.insertAdjacentHTML("beforeend", `<div class="pd r${i}" style="order:${[2, 1, 3][i]}"><div class="cr">${i === 0 ? "👑" : ""}</div>${av(rk[i].name)}<b>${esc(rk[i].name)}</b><span class="pt">${rk[i].total} pts</span>${tie(i)}<div class="bl" style="height:${[150, 110, 80][i]}px">${i + 1}</div></div>`);
+    await wait(i === 1 ? 2000 : 1500);
   }
   confetti();
-  end.insertAdjacentHTML("beforeend", `<p class="mut">Égalité : départage au score du choix 1.</p><div class="row"><button id="again">Nouvelle partie</button></div>`);
+  end.insertAdjacentHTML("beforeend", `<p class="mut">En cas d\u2019égalité : départage au score du choix 1, puis du choix 2, puis au plus rapide à valider.</p><div class="row"><button id="again">Nouvelle partie</button></div>`);
   document.getElementById("again").onclick = () => location.reload();
 }
 
