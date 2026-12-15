@@ -64,7 +64,7 @@ details summary{cursor:pointer;font-weight:800}
 .sl em{font-style:normal;font-weight:800;font-size:1.2rem;color:var(--mint)}
 @keyframes fl{from{transform:rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
-.fin{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:8px 0;border:1px solid var(--ln);border-radius:14px;background:var(--glass);animation:pop .6s both}
+.fin{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:8px 0;border:1px solid var(--ln);border-radius:14px;background:var(--glass);transition:opacity .6s,transform .6s}.fin.hid{opacity:0;transform:translateY(14px)}
 .fin.w{border:2px solid var(--gold);background:rgba(255,193,90,.12);box-shadow:0 8px 30px rgba(255,193,90,.25)}.fin small{display:block;color:var(--mut);font-weight:400;font-size:.8rem}.fin .rk{width:34px;font-weight:800;color:var(--gold);font-size:1.3rem}.fin .nm{flex:1;font-weight:800}.fin .pt{font-weight:800;font-size:1.2rem}
 s{position:fixed;top:-20px;width:9px;height:15px;z-index:9;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
@@ -344,12 +344,11 @@ async function calc(pl) {
   document.getElementById("bd").remove();
   document.querySelector(".cmp").classList.remove("spin");
   const end = document.getElementById("end");
-  end.innerHTML = `<div id="list"></div>`;
-  const list = document.getElementById("list");
+  end.innerHTML = `<div id="list">${rk.map((p, i) => { const det = R.c.map((c, k) => `${esc(c.o[p.choices[k]].e)} ${p["s" + k]}`).join(" · ");
+    return `<div class="fin hid ${i === 0 ? "w" : ""}" id="f${i}"><span class="rk">${i + 1}</span>${av(p.name)}<span class="nm">${i === 0 ? "👑 " : ""}${esc(p.name)}<small>${det}</small>${tie(i)}</span><span class="pt">${p.total} pts</span></div>`; }).join("")}</div>`;
   for (let i = rk.length - 1; i >= 0; i--) {
-    const p = rk[i], det = R.c.map((c, k) => `${esc(c.o[p.choices[k]].e)} ${p["s" + k]}`).join(" · ");
-    list.insertAdjacentHTML("afterbegin", `<div class="fin ${i === 0 ? "w" : ""}"><span class="rk">${i + 1}</span>${av(p.name)}<span class="nm">${i === 0 ? "👑 " : ""}${esc(p.name)}<small>${det}</small>${tie(i)}</span><span class="pt">${p.total} pts</span></div>`);
     await wait(i === 0 ? 900 : 400);
+    document.getElementById("f" + i).classList.remove("hid");
   }
   confetti();
   end.insertAdjacentHTML("beforeend", `<p class="mut">En cas d\u2019égalité : départage au score du choix 1, puis du choix 2, puis au plus rapide à valider.</p><div class="row"><button id="again">Nouvelle partie</button></div>`);
